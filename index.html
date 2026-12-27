@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>林蔵太鼓 稽古場</title>
+<style>
+body{margin:0 auto;max-width:960px;padding:12px;font-family:"Hiragino Maru Gothic ProN",system-ui,sans-serif;color:#3a1c0c;text-align:center;font-weight:bold;
+  background:#f7e3bd repeating-linear-gradient(90deg,#f7e3bd 0 40px,#f3d9a8 40px 80px);min-height:100vh;box-sizing:border-box}
+h2{margin:0 0 10px;padding:10px;font-size:1.9rem;color:#fff;letter-spacing:.15em;border:4px solid #3a1c0c;border-radius:16px;
+  background:repeating-linear-gradient(90deg,#d8321f 0 36px,#b92414 36px 72px);text-shadow:2px 2px 0 #3a1c0c,-2px 2px 0 #3a1c0c,2px -2px 0 #3a1c0c,-2px -2px 0 #3a1c0c}
+button{font:inherit;font-size:1.1rem;padding:11px 20px;margin:4px;border-radius:99px;border:3px solid #3a1c0c;background:#ff6a3d;color:#fff;box-shadow:0 5px 0 #3a1c0c;text-shadow:1px 1px 0 #3a1c0c}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #3a1c0c}
+button:disabled{background:#b7a58c}
+select,input[type=number],textarea{font:inherit;font-size:1.05rem;background:#fffaf0;color:#3a1c0c;border:3px solid #3a1c0c;border-radius:10px;padding:4px 8px}
+textarea{width:100%;box-sizing:border-box}
+input[type=number]{width:4.5em}
+#status{margin:10px 0 4px}
+canvas{width:100%;height:210px;border:5px solid #3a1c0c;border-radius:18px;display:block;margin:8px 0;box-sizing:border-box;background:#2b2320}
+#board{background:#3a1c0c;border-radius:16px;padding:4px 8px 8px}
+#judge{font-size:3rem;height:3.8rem;line-height:3.8rem;color:#fc3}
+#judge.pop{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(1.8)}to{transform:scale(1)}}
+#result{color:#fff;min-height:1.4em}
+#meter{position:relative;height:10px;background:#6b4a35;margin:8px 0 0;border-radius:5px}
+#level{height:100%;width:0;background:#7ed957;border-radius:5px}
+#line{position:absolute;top:0;bottom:0;width:3px;background:#f44}
+#panel{background:#fffaf0;border:3px solid #3a1c0c;border-radius:16px;padding:8px;margin-top:10px}
+label{display:inline-block;margin:8px}
+input[type=range]{width:min(80vw,420px);vertical-align:middle;accent-color:#d8321f}
+small{display:block;margin:4px;font-weight:normal}
+details{margin-top:10px}
+
+/* 間宮林蔵テーマ：北の海と測量図 */
+body{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:#1d2f42;background:#0f2c4a url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'><circle cx='0' cy='20' r='38' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='20' r='28' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='20' r='18' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='20' r='8' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='20' r='38' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='20' r='28' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='20' r='18' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='20' r='8' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='40' cy='40' r='38' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='40' cy='40' r='28' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='40' cy='40' r='18' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='40' cy='40' r='8' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='60' r='38' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='60' r='28' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='60' r='18' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='0' cy='60' r='8' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='60' r='38' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='60' r='28' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='60' r='18' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/><circle cx='80' cy='60' r='8' fill='%230f2c4a' stroke='%232c5578' stroke-width='2'/></svg>")}
+h2{background:linear-gradient(#071a30,#1b4a70 70%,#3b7391);border:3px double #e9dcb8;outline:4px solid #071a30;letter-spacing:.3em;text-shadow:0 3px 6px #000;color:#f7efd8}
+h2 small{font-size:.8rem;letter-spacing:.2em;margin:2px 0 0;color:#cfe3ee}
+button{border-color:#e9dcb8;background:#b23a2a;box-shadow:0 5px 0 #071a30;text-shadow:none}
+button:disabled{background:#5d7084}
+#status{color:#f7efd8}
+canvas{border-color:#e9dcb8;background:#0a2038}
+#board{background:#071a30;border:3px solid #e9dcb8}
+#panel,details{background:#efe3c2 repeating-linear-gradient(0deg,transparent 0 23px,#8a754322 23px 24px);background-image:repeating-linear-gradient(0deg,transparent 0 23px,#8a754333 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#8a754333 23px 24px);border:3px solid #8a7543;border-radius:10px}
+details{padding:8px}
+select,input[type=number],textarea{background:#fbf5e3;color:#1d2f42;border-color:#5b4a26}
+input[type=range]{accent-color:#1b4a70}
+
+/* 判定と成績はゴシック体 */
+#judge,#result{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;font-weight:900}
+#judge{white-space:nowrap}
+body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
+button,label,select{touch-action:manipulation}
+/* iPhone縦 */
+@media (max-width:600px){
+  h2{font-size:1.3rem;letter-spacing:.12em;padding:6px;margin-bottom:6px}
+  button{font-size:.9rem;padding:10px 9px;margin:2px}
+  canvas{height:180px}
+  #judge{font-size:2rem;height:2.8rem;line-height:2.8rem}
+  #status{font-size:.9rem;margin:8px 0 2px}
+}
+/* iPhone横 */
+@media (max-height:500px){
+  h2{display:none}
+  button{padding:7px 14px;margin:2px}
+  #status{margin:4px 0;font-size:.85rem}
+  canvas{height:140px;margin:4px 0}
+  #judge{font-size:1.8rem;height:2.4rem;line-height:2.4rem}
+}
+</style>
+</head>
+<body>
+<h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
+<button id="start">マイク開始</button>
+<button id="play" disabled>演奏開始</button>
+<button id="calib" disabled>ずれ補正</button>
+<button id="stop" disabled>停止</button>
+<div id="status">最初に「マイク開始」を押してください</div>
+<canvas id="lane"></canvas>
+<div id="board">
+<div id="judge"></div>
+<div id="result"></div>
+<div id="meter"><div id="level"></div><div id="line"></div></div>
+</div>
+<div id="panel">
+<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="free">自由入力</option></select></label>
+<label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
+<label>繰り返し <input id="rep" type="number" min="1" max="50" value="1"></label>
+<label><input id="sound" type="checkbox"> 拍の音を鳴らす</label>
+<label>成功の音 <select id="se" style="font-size:1.1rem">
+<option value="chime">ピロン（スピーカー可）</option>
+<option value="taiko">和太鼓（ドン／カ）</option>
+<option value="none">なし</option></select></label>
+<textarea id="score" rows="6"></textarea>
+<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち</small>
+</div>
+<details><summary>感度・補正の設定</summary>
+<label>反応する音量 <span id="tv"></span><br><input id="th" type="range" min="1" max="60" value="10"></label>
+<label>最短間隔 <span id="gv"></span><br><input id="gap" type="range" min="30" max="200" value="70"></label>
+<label>ずれ補正 <span id="ov"></span><br><input id="off" type="range" min="-100" max="400" value="0"></label>
+</details>
+<script id="proc" type="text/js-worklet">
+class Onset extends AudioWorkletProcessor{
+  constructor(){
+    super();
+    this.th=0.1;this.gap=0.07;this.env=0;this.last=-1;this.hit=null;this.max=0;this.n=0;
+    this.port.onmessage=e=>Object.assign(this,e.data);
+  }
+  process(inputs){
+    const ch=inputs[0][0];
+    if(!ch)return true;
+    let peak=0;
+    for(const v of ch){const a=Math.abs(v);if(a>peak)peak=a;}
+    const now=currentTime;
+    // 直前の響きより急に大きくなった時だけ打音とみなす
+    if(!this.hit && peak>this.th && peak>this.env*1.6 && now-this.last>=this.gap){
+      this.hit={time:now,strength:peak};this.last=now;
+    }
+    if(this.hit){
+      this.hit.strength=Math.max(this.hit.strength,peak);
+      if(now-this.hit.time>=0.01){this.port.postMessage({hit:this.hit});this.hit=null;}
+    }
+    this.env=Math.max(peak,this.env*Math.exp(-ch.length/(sampleRate*0.03)));
+    this.max=Math.max(this.max,peak);
+    if(++this.n>=12){this.port.postMessage({level:this.max});this.max=0;this.n=0;}
+    return true;
+  }
+}
+registerProcessor('onset',Onset);
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const GOOD=0.05,OK=0.1,LEAD=2.5;
+let node,ctx,run=null,bursts=[],combo=0,freeText='ドン ドン ドコ ドン\nドコ ドコ ドン スコ';
+const SONGS={rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン
+
+ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
+ドド カン ドド カン ドド カカ ドン ドン
+
+ドン ドン ドン ドン
+ドド カカ ドン ドン ドド カン ドド カン ドド カカ ドン ドン
+
+ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
+ドド カン ドド カン ドド カカ ドン ドン
+
+ドン ドン ドン ドン
+ドド カカ ドン ドン ドド カン ドド カン ドド カカ ドン ドン
+
+ドン ドン ドン ドン ドン ドン ドン ドン
+ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン
+
+ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
+ドド カン ドド カン ドド カカ ドン ドン
+
+ドン ドン ドン ドン
+ドド カカ ドン ドン ドド カン ドド カン ドド カカ ドン ドン
+
+ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
+ドド カン ドド カン ドド カカ ドン ドン
+
+ドン ドン ドン ドン
+ドド カカ ドン ドン ドコ ドン ドコ ドン ドコ ドコ ドン ドン`};
+function showSong(){$('score').value=SONGS[$('song').value]??freeText;}
+
+function save(){try{localStorage.taiko=JSON.stringify(Object.fromEntries(['song','bpm','rep','th','gap','off'].map(i=>[i,$(i).value]).concat([['sound',$('sound').checked],['se',$('se').value],['free',freeText]])));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.taiko||'{}');if(!d.song){d.free=d.score;delete d.rep;}delete d.score;if(d.free)freeText=d.free;delete d.free;for(const k in d){if(k==='sound')$(k).checked=d[k];else $(k).value=d[k];}}catch(e){}}
+function send(){
+  const th=$('th').value/100,gap=$('gap').value/1000;
+  $('tv').textContent=$('th').value;$('gv').textContent=$('gap').value+'ミリ秒';
+  $('ov').textContent=$('off').value+'ミリ秒';$('line').style.left=th*100+'%';
+  if(node)node.port.postMessage({th,gap});
+}
+// 1かたまり=1拍。文字数で拍を等分する
+function parse(text){
+  const notes=[];let beats=0;
+  for(const word of text.split(/[\s、,|｜]+/)){
+    const slots=[...word].filter(c=>'どドこコかカらラつツくクろロすスうウ'.includes(c));
+    if(!slots.length)continue;
+    // 末尾の「ッ」は、打ちを拍の前半（表）に詰めて後半を休む
+    if(/[ッっｯ]$/.test(word))slots.push(...Array(slots.length).fill('ス'));
+    slots.forEach((c,i)=>{if(!'すスうウ'.includes(c))notes.push({beat:beats+i/slots.length,label:c});});
+    beats++;
+  }
+  return {notes,beats};
+}
+function click(t,high){
+  if(!$('sound').checked)return;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=high?7500:6000;
+  g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.05);
+  run.sounds.push(o);
+}
+// 回り込み対策：鳴らした音がマイクに届く時間と強さを覚えて、同じ反応を無視する
+let echo=null,probe=null,played=[];
+const isRim=label=>'カかラら'.includes(label);
+function emit(rim,good){
+  played.push({t:ctx.currentTime,rim,scale:good?1:0.56});
+  played=played.filter(p=>ctx.currentTime-p.t<1);
+  (rim?rimSound:taiko)(good);
+}
+function isEcho(hit){
+  return !!echo&&played.some(p=>echo.some(e=>e.rim===p.rim&&
+    Math.abs(hit.time-p.t-e.dt)<0.03&&hit.strength<e.s*p.scale*1.6));
+}
+function onMic(hit){
+  if(probe){probe.found.push({rim:probe.rim,dt:hit.time-probe.t,s:hit.strength});return;}
+  if(!isEcho(hit))onHit(hit.time);
+}
+async function measureEcho(){
+  const found=[];echo=null;
+  $('play').disabled=$('calib').disabled=true;
+  $('status').textContent='音の回り込みを測っています。叩かずに待ってください';
+  await new Promise(r=>setTimeout(r,500));
+  for(const rim of [false,true,false,true]){
+    probe={rim,found,t:ctx.currentTime};
+    (rim?rimSound:taiko)(true);
+    await new Promise(r=>setTimeout(r,700));
+  }
+  probe=null;echo=found;
+  $('play').disabled=$('calib').disabled=false;
+}
+// 縁打ち「カ」：木を打つ短く硬い音
+function rimSound(good){
+  const t=ctx.currentTime,vol=good?0.8:0.45;
+  const env=(peak,len)=>{const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+0.001);
+    g.gain.exponentialRampToValueAtTime(0.001,t+len);g.connect(ctx.destination);return g;};
+  for(const [freq,level,len] of [[820,0.5,0.07],[1750,0.35,0.04]]){
+    const o=ctx.createOscillator();o.type='triangle';o.frequency.value=freq;
+    o.connect(env(vol*level,len));o.start(t);o.stop(t+len);
+  }
+  const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.03),ctx.sampleRate);
+  const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const n=ctx.createBufferSource(),f=ctx.createBiquadFilter();
+  n.buffer=buf;f.type='bandpass';f.frequency.value=2200;f.Q.value=2;
+  n.connect(f).connect(env(vol*0.9,0.025));n.start(t);
+}
+function chime(good,label){
+  if($('se').value==='none')return;
+  if($('se').value==='taiko'){emit(isRim(label),good);return;}
+  (good?[6300,8400]:[6300]).forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*0.05;
+    o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.005);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.13);
+  });
+}
+// 和太鼓風の音：胴の響き（下がる低音2つ）＋バチが皮に当たる一瞬の雑音
+function taiko(good){
+  const t=ctx.currentTime,vol=good?0.8:0.45;
+  const env=(peak,len)=>{const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+0.003);
+    g.gain.exponentialRampToValueAtTime(0.001,t+len);g.connect(ctx.destination);return g;};
+  for(const [from,to,level,len] of [[170,85,1,0.5],[290,140,0.4,0.22]]){
+    const o=ctx.createOscillator();
+    o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+0.08);
+    o.connect(env(vol*level*0.8,len));o.start(t);o.stop(t+len);
+  }
+  const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.06),ctx.sampleRate);
+  const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const n=ctx.createBufferSource(),f=ctx.createBiquadFilter();
+  n.buffer=buf;f.type='lowpass';f.frequency.value=1800;
+  n.connect(f).connect(env(vol*0.6,0.05));n.start(t);
+}
+// 演奏中に画面が消えないようにする（対応端末のみ）
+let lock=null;
+async function keepAwake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen');}catch(e){}}
+// アプリを切り替えると音が止まるため、演奏は中断する
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(run)finish(false);}else if(ctx)ctx.resume();
+});
+function show(text,color){
+  const j=$('judge');j.textContent=text;j.style.color=color;
+  j.classList.remove('pop');void j.offsetWidth;j.classList.add('pop');
+}
+async function begin(calib){
+  ctx.resume();keepAwake();
+  if($('se').value==='taiko'&&(calib||!echo))await measureEcho();
+  let {notes,beats}=parse($('score').value),reps=Math.min(50,Math.max(1,+$('rep').value||1));
+  const bpm=Math.min(200,Math.max(40,+$('bpm').value||80));
+  if(calib){notes=Array.from({length:8},(_,i)=>({beat:i,label:'ド'}));beats=8;reps=1;}
+  if(!notes.length){$('status').textContent='譜面に打つ音がありません';return;}
+  const spb=60/bpm,t0=ctx.currentTime+0.3+4*spb; // 4拍の予備カウント
+  const list=[];
+  for(let r=0;r<reps;r++)for(const n of notes)list.push({t:t0+(r*beats+n.beat)*spb,label:n.label,res:null});
+  run={calib,t0,spb,list,end:t0+reps*beats*spb+0.6,offs:[],extra:0,sounds:[],total:reps*beats};
+  for(let b=-4;b<run.total;b++)click(t0+b*spb,b%4===0);
+  save();combo=0;bursts=[];
+  $('judge').textContent='';$('result').textContent='';
+  $('status').textContent=calib?'流れてくる8打に合わせて叩いてください':'4拍のカウントのあと始まります';
+  $('play').disabled=$('calib').disabled=true;$('stop').disabled=false;
+}
+function onHit(time){
+  if(!run)return;
+  const t=time-(run.calib?0:$('off').value/1000);
+  const win=run.calib?Math.min(0.45,run.spb/2):OK*1.5;
+  let best=null;
+  for(const n of run.list)if(!n.res&&Math.abs(t-n.t)<=win&&(!best||Math.abs(t-n.t)<Math.abs(t-best.t)))best=n;
+  if(!best){if(t>run.t0-run.spb/2)run.extra++;return;}
+  const d=t-best.t;
+  if(run.calib){best.res='良';run.offs.push(d);return;}
+  if(Math.abs(d)>OK){run.extra++;return;}
+  best.res=Math.abs(d)<=GOOD?'良':'可';run.offs.push(d);
+  const good=best.res==='良';
+  combo++;
+  bursts.push({at:performance.now(),good});
+  chime(good,best.label);
+  show((good?'良！':'可'+(d<0?'（早い）':'（遅い）'))+(combo>1?`  ${combo}連`:''),good?'#fc3':'#4c8');
+}
+function finish(done){
+  const r=run;run=null;
+  r.sounds.forEach(o=>{try{o.stop();}catch(e){}});
+  $('play').disabled=$('calib').disabled=false;$('stop').disabled=true;
+  $('status').textContent=done?'終了':'停止しました';
+  if(!done)return;
+  const o=[...r.offs].sort((a,b)=>a-b);
+  if(r.calib){
+    if(o.length<5){$('status').textContent='拾えたのが'+o.length+'打でした。感度を調整してやり直してください';return;}
+    const ms=Math.round(o[Math.floor(o.length/2)]*1000);
+    $('off').value=ms;send();save();
+    $('status').textContent='ずれ補正を'+$('off').value+'ミリ秒に設定しました';return;
+  }
+  const c=k=>r.list.filter(n=>n.res===k).length;
+  const avg=o.length?Math.round(o.reduce((a,b)=>a+b,0)/o.length*1000):0;
+  // 良=1点、可=0.5点、余分な打ちは0.5点の減点。全打に対する割合を100点満点にする
+  const score=Math.max(0,Math.floor((c('良')+0.5*c('可')-0.5*r.extra)/r.list.length*100));
+  $('judge').style.color='#fc3';$('judge').textContent=score+'点';
+  $('result').textContent=`良 ${c('良')}　可 ${c('可')}　不可 ${r.list.length-c('良')-c('可')}　余分 ${r.extra}　／ 全${r.list.length}打`+
+    (o.length?`　平均 ${Math.abs(avg)}ミリ秒${avg<0?'早い':'遅い'}`:'');
+}
+function draw(){
+  const cv=$('lane'),w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const small=w<600,dw=small?86:140,hx=dw+(small?36:56),R=small?16:25,pps=(w-hx)/(small?1.4:2.2),y=h/2+8;
+  const circle=(x,cy,r,fill,stroke,lw)=>{g.beginPath();g.arc(x,cy,r,0,7);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();}};
+  const text=(t,x,ty,size,color)=>{g.font=`900 ${size}px "Hiragino Maru Gothic ProN",system-ui`;g.textAlign='center';g.textBaseline='middle';
+    g.lineJoin='round';g.lineWidth=Math.max(4,size/6);g.strokeStyle='#3a1c0c';g.strokeText(t,x,ty);g.fillStyle=color;g.fillText(t,x,ty);};
+  let beatGlow=false,count='',prog=0;
+  if(run){
+    const now=ctx.currentTime,b=(now-run.t0)/run.spb;
+    beatGlow=b>=-4&&b<run.total&&(b-Math.floor(b))<0.2;
+    if(b>=-4&&b<0)count=String(Math.floor(b)+5);
+    prog=Math.min(1,Math.max(0,b/run.total));
+    if(!run.calib){
+      const off=$('off').value/1000;
+      for(const n of run.list)if(!n.res&&now-off-n.t>OK+0.1){n.res='不可';combo=0;show('不可','#bbb');}
+    }
+    g.fillStyle='#5c82a3';
+    for(let i=Math.max(0,Math.ceil(b-1));i<=run.total;i++){const x=hx+(run.t0+i*run.spb-now)*pps;if(x>w)break;g.fillRect(x,28,i%4?1:4,h-40);}
+  }
+  const tm=performance.now()/1000,rough=6+Math.min(combo,60)*0.25;
+  g.fillStyle='#ffffff66';
+  for(let i=0;i<30;i++)circle((i*97+tm*(12+i%5*6))%w,(i*53+tm*(18+i%3*9))%h,1+i%3*0.6,'#ffffff55');
+  [[0.45,'#1d547acc',40,1.1],[0.7,'#2a6f93cc',28,-1.6]].forEach(([k,color,len,speed],j)=>{
+    const base=h-34+j*14;
+    g.beginPath();g.moveTo(0,h);
+    for(let x=0;x<=w+6;x+=6)g.lineTo(x,base-Math.abs(Math.sin(x/(len*2)+tm*speed))*rough*(1+k));
+    g.lineTo(w,h);g.fillStyle=color;g.fill();
+  });
+  // 当たり位置
+  const gold=beatGlow?'#ffd34d':'#e9dcb8';
+  circle(hx,y,R+10,null,gold,beatGlow?7:3);circle(hx,y,R-4,null,'#e9dcb888',2);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,len=R+(i%2?19:30),at=(d,o)=>[hx+Math.cos(a+o)*d,y+Math.sin(a+o)*d];
+    g.beginPath();g.moveTo(...at(len,0));g.lineTo(...at(R+11,0.14));g.lineTo(...at(R+11,-0.14));g.fillStyle=gold;g.fill();
+  }
+  if(run){
+    const now=ctx.currentTime;
+    for(const n of [...run.list].reverse()){
+      const x=hx+(n.t-now)*pps;
+      if(x<dw||x>w+R||n.res)continue;
+      circle(x,y,R+3,'#3a1c0c');circle(x,y,R,'#fff');circle(x,y,R-4,isRim(n.label)?'#35a9d6':'#f0462d');
+      text(n.label,x,y+1,R,'#fff');
+    }
+  }
+  // 曲の進み具合を舟の航路で表示
+  const sx=dw+20+(w-dw-44)*prog;
+  g.setLineDash([6,6]);g.strokeStyle='#e9dcb8';g.lineWidth=2;g.beginPath();g.moveTo(dw+8,24);g.lineTo(w-10,24);g.stroke();g.setLineDash([]);
+  g.fillStyle='#c98a45';g.beginPath();g.moveTo(sx-15,21);g.lineTo(sx+17,21);g.lineTo(sx+9,30);g.lineTo(sx-10,30);g.fill();
+  g.fillStyle='#f7efd8';g.beginPath();g.moveTo(sx-1,4);g.lineTo(sx+13,18);g.lineTo(sx-1,18);g.fill();g.fillRect(sx-4,3,2,18);
+  // 成功エフェクト
+  const ms=performance.now();
+  bursts=bursts.filter(b=>ms-b.at<400);
+  for(const b of bursts){
+    const k=(ms-b.at)/400,c=b.good?'#fc3':'#7ed957';
+    g.globalAlpha=1-k;circle(hx,y,R+10+k*(b.good?55:30),null,c,7);
+    if(b.good)for(let i=0;i<10;i++){const a=i*Math.PI/5,d=R+15+k*70;circle(hx+Math.cos(a)*d,y+Math.sin(a)*d,7*(1-k),c);}
+    g.globalAlpha=1;
+  }
+  // 左側の太鼓（当たると縮む）とコンボ
+  g.fillStyle='#123a5e';g.fillRect(0,0,dw,h);g.fillStyle='#e9dcb8';g.fillRect(dw-4,0,4,h);
+  const hit=bursts.length?1-(ms-bursts[bursts.length-1].at)/400:0;
+  const dr=dw*0.4*(1-hit*0.07),dy=h/2+8;
+  circle(dw/2-2,dy,dr,'#7a3b16','#3a1c0c',4);circle(dw/2-2,dy,dr*0.76,hit>0.6?'#ffe38a':'#fbe9c6','#3a1c0c',3);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;circle(dw/2-2+Math.cos(a)*dr*0.88,dy+Math.sin(a)*dr*0.88,dr*0.05,'#d9b25f');}
+  if(combo>1){text(String(combo),dw/2-2,dy-6,small?28:44,'#fff');text('コンボ',dw/2-2,dy+(small?17:27),small?12:17,'#fc3');}
+  if(count)text(count,(w+dw)/2,66,64,'#fc3');
+  if(run&&ctx.currentTime>run.end)finish(true);
+  requestAnimationFrame(draw);
+}
+load();showSong();send();draw();
+$('song').onchange=()=>{showSong();save();};
+// 登録曲を書き換えたら自由入力に移す（登録曲はそのまま残る）
+$('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
+for(const i of ['th','gap','off'])$(i).oninput=()=>{send();save();};
+for(const i of ['bpm','rep','sound','se'])$(i).onchange=save;
+$('play').onclick=()=>begin(false);
+$('calib').onclick=()=>begin(true);
+$('stop').onclick=()=>run&&finish(false);
+$('start').onclick=async()=>{
+  $('start').disabled=true;
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+    // iPhoneで録音と再生を同時に使う指定
+    try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(e){}
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    // blob: はファイルを直接開くと読み込めないため data: を使う
+    try{await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent($('proc').textContent));}
+    catch(e){await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([$('proc').textContent],{type:'text/javascript'})));}
+    node=new AudioWorkletNode(ctx,'onset');
+    const mute=ctx.createGain();mute.gain.value=0;
+    // 高い音を削って、アプリ自身の音を打音と数えないようにする
+    const lp=[0,1].map(()=>{const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=2500;return f;});
+    ctx.createMediaStreamSource(stream).connect(lp[0]).connect(lp[1]).connect(node).connect(mute).connect(ctx.destination);
+    node.port.onmessage=e=>{
+      const {hit,level}=e.data;
+      if(level!==undefined)$('level').style.width=Math.min(level,1)*100+'%';
+      if(hit)onMic(hit);
+    };
+    send();
+    $('play').disabled=$('calib').disabled=false;
+    $('status').textContent='準備完了。まず「ずれ補正」を押してください';
+  }catch(err){
+    $('status').textContent='開始できません: '+err.name+' '+err.message;
+    $('start').disabled=false;
+  }
+};
+</script>
+</body>
+</html>
