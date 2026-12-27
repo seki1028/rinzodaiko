@@ -74,6 +74,7 @@ button,label,select{touch-action:manipulation}
 <button id="play" disabled>演奏開始</button>
 <button id="calib" disabled>ずれ補正</button>
 <button id="stop" disabled>停止</button>
+<button id="micoff" disabled>マイク停止</button>
 <div id="status">最初に「マイク開始」を押してください</div>
 <canvas id="lane"></canvas>
 <div id="board">
@@ -191,7 +192,7 @@ function click(t,high){
   run.sounds.push(o);
 }
 // 回り込み対策：鳴らした音がマイクに届く時間と強さを覚えて、同じ反応を無視する
-let echo=null,probe=null,played=[];
+let echo=null,probe=null,played=[],micStream=null;
 const isRim=label=>'カかラら'.includes(label);
 function emit(rim,good){
   played.push({t:ctx.currentTime,rim,scale:good?1:0.56});
@@ -210,12 +211,15 @@ async function measureEcho(){
   const found=[];echo=null;
   $('play').disabled=$('calib').disabled=true;
   $('status').textContent='音の回り込みを測っています。叩かずに待ってください';
+  const session=ctx;
   await new Promise(r=>setTimeout(r,500));
   for(const rim of [false,true,false,true]){
+    if(ctx!==session||!node)return;
     probe={rim,found,t:ctx.currentTime};
     (rim?rimSound:taiko)(true);
     await new Promise(r=>setTimeout(r,700));
   }
+  if(ctx!==session||!node)return;
   probe=null;echo=found;
   $('play').disabled=$('calib').disabled=false;
 }
@@ -267,9 +271,21 @@ function taiko(good){
 let lock=null;
 async function keepAwake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen');}catch(e){}}
 // アプリを切り替えると音が止まるため、演奏は中断する
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(run)finish(false);}else if(ctx)ctx.resume();
-});
+// 画面を離れたらマイクを完全に切る（閉じたつもりでもページが裏に残るため）
+function stopMic(message){
+  if(!micStream)return;
+  if(run)finish(false);
+  micStream.getTracks().forEach(t=>t.stop());micStream=null;
+  node.port.onmessage=null;node=null;
+  ctx.close();echo=probe=null;played=[];
+  if(lock)lock.release().catch(()=>{});
+  $('level').style.width='0';
+  $('start').disabled=false;
+  $('play').disabled=$('calib').disabled=$('stop').disabled=$('micoff').disabled=true;
+  $('status').textContent=message||'マイクを切りました。使うときは「マイク開始」を押してください';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic();});
+window.addEventListener('pagehide',()=>stopMic());
 function show(text,color){
   const j=$('judge');j.textContent=text;j.style.color=color;
   j.classList.remove('pop');void j.offsetWidth;j.classList.add('pop');
@@ -277,6 +293,7 @@ function show(text,color){
 async function begin(calib){
   ctx.resume();keepAwake();
   if($('se').value==='taiko'&&(calib||!echo))await measureEcho();
+  if(!node)return;
   let {notes,beats}=parse($('score').value),reps=Math.min(50,Math.max(1,+$('rep').value||1));
   const bpm=Math.min(200,Math.max(40,+$('bpm').value||80));
   if(calib){notes=Array.from({length:8},(_,i)=>({beat:i,label:'ド'}));beats=8;reps=1;}
@@ -409,6 +426,7 @@ for(const i of ['bpm','rep','sound','se'])$(i).onchange=save;
 $('play').onclick=()=>begin(false);
 $('calib').onclick=()=>begin(true);
 $('stop').onclick=()=>run&&finish(false);
+$('micoff').onclick=()=>stopMic();
 $('start').onclick=async()=>{
   $('start').disabled=true;
   try{
@@ -416,7 +434,7 @@ $('start').onclick=async()=>{
     ctx.resume();
     // iPhoneで録音と再生を同時に使う指定
     try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(e){}
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const stream=micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     // blob: はファイルを直接開くと読み込めないため data: を使う
     try{await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent($('proc').textContent));}
     catch(e){await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([$('proc').textContent],{type:'text/javascript'})));}
@@ -431,9 +449,11 @@ $('start').onclick=async()=>{
       if(hit)onMic(hit);
     };
     send();
-    $('play').disabled=$('calib').disabled=false;
+    $('play').disabled=$('calib').disabled=$('micoff').disabled=false;
     $('status').textContent='準備完了。まず「ずれ補正」を押してください';
+    if(document.hidden)stopMic();
   }catch(err){
+    if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
     $('status').textContent='開始できません: '+err.name+' '+err.message;
     $('start').disabled=false;
   }
