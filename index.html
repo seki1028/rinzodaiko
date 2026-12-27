@@ -72,9 +72,6 @@ button,label,select{touch-action:manipulation}
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
 <button id="start">マイク開始</button>
 <button id="play" disabled>演奏開始</button>
-<button id="calib" disabled>ずれ補正</button>
-<button id="stop" disabled>停止</button>
-<button id="micoff" disabled>マイク停止</button>
 <div id="status">最初に「マイク開始」を押してください</div>
 <canvas id="lane"></canvas>
 <div id="board">
@@ -95,6 +92,8 @@ button,label,select{touch-action:manipulation}
 <small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち</small>
 </div>
 <details><summary>感度・補正の設定</summary>
+<button id="calib" disabled>ずれ補正</button>
+<small>流れてくる8打に合わせて叩くと、端末の反応の遅れを測ります（マイク開始後に使えます）</small>
 <label>反応する音量 <span id="tv"></span><br><input id="th" type="range" min="1" max="60" value="10"></label>
 <label>最短間隔 <span id="gv"></span><br><input id="gap" type="range" min="30" max="200" value="70"></label>
 <label>ずれ補正 <span id="ov"></span><br><input id="off" type="range" min="-100" max="400" value="0"></label>
@@ -280,8 +279,8 @@ function stopMic(message){
   ctx.close();echo=probe=null;played=[];
   if(lock)lock.release().catch(()=>{});
   $('level').style.width='0';
-  $('start').disabled=false;
-  $('play').disabled=$('calib').disabled=$('stop').disabled=$('micoff').disabled=true;
+  $('start').disabled=false;$('start').textContent='マイク開始';
+  $('play').disabled=$('calib').disabled=true;
   $('status').textContent=message||'マイクを切りました。使うときは「マイク開始」を押してください';
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic();});
@@ -306,7 +305,11 @@ async function begin(calib){
   save();combo=0;bursts=[];
   $('judge').textContent='';$('result').textContent='';
   $('status').textContent=calib?'流れてくる8打に合わせて叩いてください':'4拍のカウントのあと始まります';
-  $('play').disabled=$('calib').disabled=true;$('stop').disabled=false;
+  $('calib').disabled=true;
+  // 開始直後の押し間違いを防ぐため、1秒間は停止を受け付けない
+  const started=run;
+  $('play').textContent=calib?'中止':'演奏停止';$('play').disabled=true;
+  setTimeout(()=>{if(run===started)$('play').disabled=false;},1000);
 }
 function onHit(time){
   if(!run)return;
@@ -328,14 +331,14 @@ function onHit(time){
 function finish(done){
   const r=run;run=null;
   r.sounds.forEach(o=>{try{o.stop();}catch(e){}});
-  $('play').disabled=$('calib').disabled=false;$('stop').disabled=true;
+  $('play').disabled=$('calib').disabled=false;$('play').textContent='演奏開始';
   $('status').textContent=done?'終了':'停止しました';
   if(!done)return;
   const o=[...r.offs].sort((a,b)=>a-b);
   if(r.calib){
     if(o.length<5){$('status').textContent='拾えたのが'+o.length+'打でした。感度を調整してやり直してください';return;}
     const ms=Math.round(o[Math.floor(o.length/2)]*1000);
-    $('off').value=ms;send();save();
+    $('off').value=ms;send();save();try{localStorage.taikoCal='1';}catch(e){}
     $('status').textContent='ずれ補正を'+$('off').value+'ミリ秒に設定しました';return;
   }
   const c=k=>r.list.filter(n=>n.res===k).length;
@@ -423,11 +426,10 @@ $('song').onchange=()=>{showSong();save();};
 $('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
 for(const i of ['th','gap','off'])$(i).oninput=()=>{send();save();};
 for(const i of ['bpm','rep','sound','se'])$(i).onchange=save;
-$('play').onclick=()=>begin(false);
-$('calib').onclick=()=>begin(true);
-$('stop').onclick=()=>run&&finish(false);
-$('micoff').onclick=()=>stopMic();
+$('play').onclick=()=>run?finish(false):begin(false);
+$('calib').onclick=()=>{$('play').scrollIntoView({behavior:'smooth'});begin(true);}; // 譜面が見える位置へ戻る
 $('start').onclick=async()=>{
+  if(micStream){stopMic();return;} // 開始済みなら停止
   $('start').disabled=true;
   try{
     ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -449,8 +451,10 @@ $('start').onclick=async()=>{
       if(hit)onMic(hit);
     };
     send();
-    $('play').disabled=$('calib').disabled=$('micoff').disabled=false;
-    $('status').textContent='準備完了。まず「ずれ補正」を押してください';
+    $('play').disabled=$('calib').disabled=false;
+    $('start').disabled=false;$('start').textContent='マイク停止';
+    let done=false;try{done=!!localStorage.taikoCal;}catch(e){}
+    $('status').textContent=done?'準備完了。「演奏開始」を押してください':'初めての端末は、下の「感度・補正の設定」から「ずれ補正」をしてください';
     if(document.hidden)stopMic();
   }catch(err){
     if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
