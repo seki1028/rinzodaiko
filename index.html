@@ -81,7 +81,7 @@ details{margin-top:10px}
 <body>
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
 <div id="pick">
-<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="free">自由入力</option></select></label>
+<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="narado">筑波嶺囃子（ショート）</option><option value="free">自由入力</option></select></label>
 <label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
 </div>
 <button id="play">はじめる</button>
@@ -101,7 +101,7 @@ details{margin-top:10px}
 <button id="fix" hidden>ずれが大きいようです。補正し直す</button>
 <details id="sheet"><summary>譜面を見る・編集</summary>
 <textarea id="score" rows="10"></textarea>
-<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち</small>
+<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち、ドスコ＝跳ね。ひらがな（ど・こ）は弱く打つ</small>
 </details>
 <details id="settings"><summary>設定</summary>
 <label>繰り返し <input id="rep" type="number" min="1" max="50" value="1"></label>
@@ -147,7 +147,22 @@ registerProcessor('onset',Onset);
 const $=id=>document.getElementById(id);
 const GOOD=0.05,OK=0.1,LEAD=2.5;
 let node,ctx,run=null,bursts=[],combo=0,freeText='ドン ドン ドコ ドン\nドコ ドコ ドン スコ';
-const SONGS={rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン
+const SONGS={narado:`ドスコ ドスコ ドスこ ドスこ
+ドスこ ドスこ ドスこ どスコ
+ドスこ ドスこ ドスこ どスこ
+どスこ どスコ ドスこ どスこ
+ドスこ ドスこ ドスこ どスこ
+どスこ どスコ ドスこ どスこ
+どスこ どスこ ドスこ どスコ
+どスコ ドスこ どスコ ドスコ
+ドスこ どスこ ドスこ どスコ
+どスこ ドスこ どスコ どスこ
+ドスこ どスこ ドン ドン
+ドン ドン ドン ドン
+ドン ドン ドスこ どスコ
+どスコ ドスこ どスコ ドスコ
+ドン`,
+rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン
 
 ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
 ドド カン ドド カン ドド カカ ドン ドン
@@ -175,6 +190,9 @@ const SONGS={rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　
 
 ドン ドン ドン ドン
 ドド カカ ドン ドン ドコ ドン ドコ ドン ドコ ドコ ドン ドン`};
+const SONG_BPM={rinzo:80,narado:133};
+// ひらがなで書いた打ちは「弱」
+const isSoft=label=>'どこからつくろ'.includes(label);
 function showSong(){$('score').value=SONGS[$('song').value]??freeText;}
 
 function save(){try{localStorage.taiko=JSON.stringify(Object.fromEntries(['song','bpm','rep','th','gap','off'].map(i=>[i,$(i).value]).concat([['sound',$('sound').checked],['se',$('se').value],['free',freeText]])));}catch(e){}}
@@ -209,10 +227,10 @@ function click(t,high){
 // 回り込み対策：鳴らした音がマイクに届く時間と強さを覚えて、同じ反応を無視する
 let echo=null,probe=null,played=[],micStream=null;
 const isRim=label=>'カかラら'.includes(label);
-function emit(rim,good){
-  played.push({t:ctx.currentTime,rim,scale:good?1:0.56});
+function emit(rim,good,k){
+  played.push({t:ctx.currentTime,rim,scale:(good?1:0.56)*k});
   played=played.filter(p=>ctx.currentTime-p.t<1);
-  (rim?rimSound:taiko)(good);
+  (rim?rimSound:taiko)(good,k);
 }
 function isEcho(hit){
   return !!echo&&played.some(p=>echo.some(e=>e.rim===p.rim&&
@@ -257,8 +275,8 @@ async function measureEcho(){
   probe=null;echo=found;
 }
 // 縁打ち「カ」：木を打つ短く硬い音
-function rimSound(good){
-  const t=ctx.currentTime,vol=good?0.8:0.45;
+function rimSound(good,k=1){
+  const t=ctx.currentTime,vol=(good?0.8:0.45)*k;
   const env=(peak,len)=>{const g=ctx.createGain();
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+0.001);
     g.gain.exponentialRampToValueAtTime(0.001,t+len);g.connect(ctx.destination);return g;};
@@ -274,18 +292,19 @@ function rimSound(good){
 }
 function chime(good,label){
   if($('se').value==='none')return;
-  if($('se').value==='taiko'){emit(isRim(label),good);return;}
+  const k=isSoft(label)?0.35:1;
+  if($('se').value==='taiko'){emit(isRim(label),good,k);return;}
   (good?[6300,8400]:[6300]).forEach((f,i)=>{
     const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*0.05;
     o.frequency.value=f;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.005);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25*k,t+0.005);
     g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
     o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.13);
   });
 }
 // 和太鼓風の音：胴の響き（下がる低音2つ）＋バチが皮に当たる一瞬の雑音
-function taiko(good){
-  const t=ctx.currentTime,vol=good?0.8:0.45;
+function taiko(good,k=1){
+  const t=ctx.currentTime,vol=(good?0.8:0.45)*k;
   const env=(peak,len)=>{const g=ctx.createGain();
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+0.003);
     g.gain.exponentialRampToValueAtTime(0.001,t+len);g.connect(ctx.destination);return g;};
@@ -424,8 +443,9 @@ function draw(){
     for(const n of [...run.list].reverse()){
       const x=hx+(n.t-now)*pps;
       if(x<dw||x>w+R||n.res)continue;
-      circle(x,y,R+3,'#3a1c0c');circle(x,y,R,'#fff');circle(x,y,R-4,isRim(n.label)?'#35a9d6':'#f0462d');
-      text(n.label,x,y+1,R,'#fff');
+      const r=R*(isSoft(n.label)?0.65:1.15);
+      circle(x,y,r+3,'#3a1c0c');circle(x,y,r,'#fff');circle(x,y,r-(isSoft(n.label)?3:4),isRim(n.label)?'#35a9d6':'#f0462d');
+      text(n.label,x,y+1,r,'#fff');
     }
   }
   // 曲の進み具合を舟の航路で表示
@@ -454,7 +474,7 @@ function draw(){
   requestAnimationFrame(draw);
 }
 load();showSong();send();draw();
-$('song').onchange=()=>{showSong();save();};
+$('song').onchange=()=>{showSong();$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;save();};
 // 登録曲を書き換えたら自由入力に移す（登録曲はそのまま残る）
 $('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
 for(const i of ['th','gap','off'])$(i).oninput=()=>{send();save();};
