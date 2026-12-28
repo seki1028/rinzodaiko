@@ -66,35 +66,51 @@ button,label,select{touch-action:manipulation}
   canvas{height:140px;margin:4px 0}
   #judge{font-size:1.8rem;height:2.4rem;line-height:2.4rem}
 }
+
+[hidden]{display:none!important}
+#pick{color:#f7efd8}
+#play{font-size:1.5rem;min-width:min(80vw,320px);padding:14px 24px}
+#micoff{font-size:.8rem;padding:5px 12px;background:#1b4a70;box-shadow:none}
+#wizard{background:#efe3c2;border:3px solid #8a7543;border-radius:12px;padding:8px;margin:6px 0}
+#count{font-size:2rem;font-family:system-ui,sans-serif}
+#fix{margin-top:8px}
+details{margin-top:10px}
+@media (max-height:500px){#pick label{margin:2px 8px}#play{font-size:1.1rem;padding:8px 20px}}
 </style>
 </head>
 <body>
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
-<button id="start">マイク開始</button>
-<button id="play" disabled>演奏開始</button>
-<div id="status">最初に「マイク開始」を押してください</div>
+<div id="pick">
+<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="free">自由入力</option></select></label>
+<label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
+</div>
+<button id="play">はじめる</button>
+<div><button id="micoff" hidden>● マイク使用中（切る）</button></div>
+<div id="status"></div>
+<div id="wizard" hidden>
+<div id="count">0回</div>
+<label>反応する音量 <span id="tv"></span><br><input id="th" type="range" min="1" max="60" value="10"></label>
+<div><button id="next" disabled>次へ（ずれ補正）</button><button id="zero">数え直す</button><button id="later">あとで</button></div>
+</div>
 <canvas id="lane"></canvas>
 <div id="board">
 <div id="judge"></div>
 <div id="result"></div>
 <div id="meter"><div id="level"></div><div id="line"></div></div>
 </div>
-<div id="panel">
-<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="free">自由入力</option></select></label>
-<label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
+<button id="fix" hidden>ずれが大きいようです。補正し直す</button>
+<details id="sheet"><summary>譜面を見る・編集</summary>
+<textarea id="score" rows="10"></textarea>
+<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち</small>
+</details>
+<details id="settings"><summary>設定</summary>
 <label>繰り返し <input id="rep" type="number" min="1" max="50" value="1"></label>
 <label><input id="sound" type="checkbox"> 拍の音を鳴らす</label>
 <label>成功の音 <select id="se" style="font-size:1.1rem">
 <option value="chime">ピロン（スピーカー可）</option>
 <option value="taiko">和太鼓（ドン／カ）</option>
 <option value="none">なし</option></select></label>
-<textarea id="score" rows="6"></textarea>
-<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち</small>
-</div>
-<details><summary>感度・補正の設定</summary>
-<button id="calib" disabled>ずれ補正</button>
-<small>流れてくる8打に合わせて叩くと、端末の反応の遅れを測ります（マイク開始後に使えます）</small>
-<label>反応する音量 <span id="tv"></span><br><input id="th" type="range" min="1" max="60" value="10"></label>
+<div><button id="redo">感度・ずれ補正をやり直す</button></div>
 <label>最短間隔 <span id="gv"></span><br><input id="gap" type="range" min="30" max="200" value="70"></label>
 <label>ずれ補正 <span id="ov"></span><br><input id="off" type="range" min="-100" max="400" value="0"></label>
 </details>
@@ -204,11 +220,30 @@ function isEcho(hit){
 }
 function onMic(hit){
   if(probe){probe.found.push({rim:probe.rim,dt:hit.time-probe.t,s:hit.strength});return;}
-  if(!isEcho(hit))onHit(hit.time);
+  if(isEcho(hit))return;
+  if(checking&&!run)countHit();else onHit(hit.time);
+}
+// 画面の状態：cal=この端末は補正済み、skipped=「あとで」を選んだ、checking=打音の確認中
+let cal=false,skipped=false,checking=false,busy=false,hits=0;
+try{cal=!!localStorage.taikoCal;}catch(e){}
+function idle(message){
+  checking=false;$('wizard').hidden=true;
+  $('play').textContent=cal||skipped?'演奏開始':'はじめる';$('play').disabled=false;$('redo').disabled=false;
+  $('status').textContent=message??(cal?'「演奏開始」を押すと、4拍のカウントで始まります':skipped?'補正していないため、判定がずれることがあります':'初回だけ、打音の確認とずれ補正をします（1分ほど）');
+}
+function startCheck(message){
+  checking=true;hits=0;$('fix').hidden=true;
+  $('wizard').hidden=false;$('next').disabled=true;$('count').textContent='0回';
+  $('play').textContent='中止';$('play').disabled=false;$('redo').disabled=true;
+  $('status').textContent=message||'手順1：練習台を5回叩き、回数が合うか確かめてください';
+}
+function countHit(){
+  hits++;$('count').textContent=hits+'回';
+  if(hits>=5)$('next').disabled=false;
 }
 async function measureEcho(){
   const found=[];echo=null;
-  $('play').disabled=$('calib').disabled=true;
+  $('play').disabled=true;
   $('status').textContent='音の回り込みを測っています。叩かずに待ってください';
   const session=ctx;
   await new Promise(r=>setTimeout(r,500));
@@ -220,7 +255,6 @@ async function measureEcho(){
   }
   if(ctx!==session||!node)return;
   probe=null;echo=found;
-  $('play').disabled=$('calib').disabled=false;
 }
 // 縁打ち「カ」：木を打つ短く硬い音
 function rimSound(good){
@@ -275,13 +309,11 @@ function stopMic(message){
   if(!micStream)return;
   if(run)finish(false);
   micStream.getTracks().forEach(t=>t.stop());micStream=null;
-  node.port.onmessage=null;node=null;
+  if(node)node.port.onmessage=null;node=null;
   ctx.close();echo=probe=null;played=[];
   if(lock)lock.release().catch(()=>{});
-  $('level').style.width='0';
-  $('start').disabled=false;$('start').textContent='マイク開始';
-  $('play').disabled=$('calib').disabled=true;
-  $('status').textContent=message||'マイクを切りました。使うときは「マイク開始」を押してください';
+  $('level').style.width='0';$('micoff').hidden=true;
+  idle(message);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic();});
 window.addEventListener('pagehide',()=>stopMic());
@@ -291,12 +323,13 @@ function show(text,color){
 }
 async function begin(calib){
   ctx.resume();keepAwake();
+  checking=false;$('wizard').hidden=true;$('fix').hidden=true;$('redo').disabled=true;
   if($('se').value==='taiko'&&(calib||!echo))await measureEcho();
   if(!node)return;
   let {notes,beats}=parse($('score').value),reps=Math.min(50,Math.max(1,+$('rep').value||1));
   const bpm=Math.min(200,Math.max(40,+$('bpm').value||80));
   if(calib){notes=Array.from({length:8},(_,i)=>({beat:i,label:'ド'}));beats=8;reps=1;}
-  if(!notes.length){$('status').textContent='譜面に打つ音がありません';return;}
+  if(!notes.length){idle('譜面に打つ音がありません');return;}
   const spb=60/bpm,t0=ctx.currentTime+0.3+4*spb; // 4拍の予備カウント
   const list=[];
   for(let r=0;r<reps;r++)for(const n of notes)list.push({t:t0+(r*beats+n.beat)*spb,label:n.label,res:null});
@@ -304,8 +337,7 @@ async function begin(calib){
   for(let b=-4;b<run.total;b++)click(t0+b*spb,b%4===0);
   save();combo=0;bursts=[];
   $('judge').textContent='';$('result').textContent='';
-  $('status').textContent=calib?'流れてくる8打に合わせて叩いてください':'4拍のカウントのあと始まります';
-  $('calib').disabled=true;
+  $('status').textContent=calib?'手順2：4拍のあと、流れてくる8打に合わせて叩いてください':'4拍のカウントのあと始まります';
   // 開始直後の押し間違いを防ぐため、1秒間は停止を受け付けない
   const started=run;
   $('play').textContent=calib?'中止':'演奏停止';$('play').disabled=true;
@@ -331,16 +363,15 @@ function onHit(time){
 function finish(done){
   const r=run;run=null;
   r.sounds.forEach(o=>{try{o.stop();}catch(e){}});
-  $('play').disabled=$('calib').disabled=false;$('play').textContent='演奏開始';
-  $('status').textContent=done?'終了':'停止しました';
-  if(!done)return;
+  if(!done){idle(r.calib?undefined:'停止しました');return;}
   const o=[...r.offs].sort((a,b)=>a-b);
   if(r.calib){
-    if(o.length<5){$('status').textContent='拾えたのが'+o.length+'打でした。感度を調整してやり直してください';return;}
+    if(o.length<5){startCheck('拾えたのは'+o.length+'打でした。感度を調整して、もう一度');return;}
     const ms=Math.round(o[Math.floor(o.length/2)]*1000);
-    $('off').value=ms;send();save();try{localStorage.taikoCal='1';}catch(e){}
-    $('status').textContent='ずれ補正を'+$('off').value+'ミリ秒に設定しました';return;
+    $('off').value=ms;send();save();cal=true;try{localStorage.taikoCal='1';}catch(e){}
+    idle('準備完了（ずれ'+$('off').value+'ミリ秒）。「演奏開始」を押してください');return;
   }
+  idle(cal?'終了':'終了（未補正）');
   const c=k=>r.list.filter(n=>n.res===k).length;
   const avg=o.length?Math.round(o.reduce((a,b)=>a+b,0)/o.length*1000):0;
   // 良=1点、可=0.5点、余分な打ちは0.5点の減点。全打に対する割合を100点満点にする
@@ -348,6 +379,8 @@ function finish(done){
   $('judge').style.color='#fc3';$('judge').textContent=score+'点';
   $('result').textContent=`良 ${c('良')}　可 ${c('可')}　不可 ${r.list.length-c('良')-c('可')}　余分 ${r.extra}　／ 全${r.list.length}打`+
     (o.length?`　平均 ${Math.abs(avg)}ミリ秒${avg<0?'早い':'遅い'}`:'');
+  // 平均が大きくずれている、または余分ばかりの場合は補正し直しを促す
+  $('fix').hidden=!((o.length>=8&&Math.abs(avg)>60)||(r.extra>r.list.length*0.3&&o.length<r.list.length*0.3));
 }
 function draw(){
   const cv=$('lane'),w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;
@@ -426,11 +459,9 @@ $('song').onchange=()=>{showSong();save();};
 $('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
 for(const i of ['th','gap','off'])$(i).oninput=()=>{send();save();};
 for(const i of ['bpm','rep','sound','se'])$(i).onchange=save;
-$('play').onclick=()=>run?finish(false):begin(false);
-$('calib').onclick=()=>{$('play').scrollIntoView({behavior:'smooth'});begin(true);}; // 譜面が見える位置へ戻る
-$('start').onclick=async()=>{
-  if(micStream){stopMic();return;} // 開始済みなら停止
-  $('start').disabled=true;
+// マイクの準備。済んでいれば何もしない
+async function ensureMic(){
+  if(node)return true;
   try{
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     ctx.resume();
@@ -450,18 +481,34 @@ $('start').onclick=async()=>{
       if(level!==undefined)$('level').style.width=Math.min(level,1)*100+'%';
       if(hit)onMic(hit);
     };
-    send();
-    $('play').disabled=$('calib').disabled=false;
-    $('start').disabled=false;$('start').textContent='マイク停止';
-    let done=false;try{done=!!localStorage.taikoCal;}catch(e){}
-    $('status').textContent=done?'準備完了。「演奏開始」を押してください':'初めての端末は、下の「感度・補正の設定」から「ずれ補正」をしてください';
-    if(document.hidden)stopMic();
+    send();$('micoff').hidden=false;
+    if(document.hidden){stopMic();return false;}
+    return true;
   }catch(err){
     if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}
-    $('status').textContent='開始できません: '+err.name+' '+err.message;
-    $('start').disabled=false;
+    node=null;idle('マイクを使えません: '+err.name+' '+err.message);
+    return false;
   }
+}
+// ボタンを押した後の準備中は、二重に押せないようにする
+async function withMic(action){
+  if(busy)return;
+  busy=true;$('play').disabled=true;
+  try{if(await ensureMic()){$('pick').scrollIntoView({behavior:'smooth'});await action();}}
+  finally{busy=false;}
+}
+$('play').onclick=()=>{
+  if(run){finish(false);return;}
+  if(checking){idle();return;}
+  withMic(()=>cal||skipped?begin(false):startCheck());
 };
+$('redo').onclick=()=>withMic(()=>startCheck());
+$('fix').onclick=()=>withMic(()=>startCheck());
+$('next').onclick=()=>begin(true);
+$('zero').onclick=()=>{hits=0;$('count').textContent='0回';$('next').disabled=true;};
+$('later').onclick=()=>{skipped=true;idle();};
+$('micoff').onclick=()=>stopMic('マイクを切りました');
+idle();
 </script>
 </body>
 </html>
