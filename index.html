@@ -81,7 +81,7 @@ details{margin-top:10px}
 <body>
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
 <div id="pick">
-<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="narado">筑波嶺囃子（ショート）</option><option value="free">自由入力</option></select></label>
+<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="narado">筑波嶺囃子（ショート）</option><option value="zenhan">筑波嶺囃子（ショート・前半）</option><option value="kohan">筑波嶺囃子（ショート・後半）</option><option value="free">自由入力</option></select></label>
 <label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
 </div>
 <button id="play">はじめる</button>
@@ -101,7 +101,7 @@ details{margin-top:10px}
 <button id="fix" hidden>ずれが大きいようです。補正し直す</button>
 <details id="sheet"><summary>譜面を見る・編集</summary>
 <textarea id="score" rows="10"></textarea>
-<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち、ドスコ＝跳ね。ひらがな（ど・こ）は弱く打つ</small>
+<small>空白で区切った1かたまりが1拍。ド・コ・カ・ラ・ツ・クは打つ、ス・ウは休み。例：ドン＝1打、ドコ＝2打、ドコドコ＝4打、ドコッ＝拍の表で2打（裏は休み）、スコ＝裏打ち、ドスコ＝跳ね。ひらがな（ど・こ）は弱く打つ。ド＝右手、コ＝左手、両＝両手打ち</small>
 </details>
 <details id="settings"><summary>設定</summary>
 <label>繰り返し <input id="rep" type="number" min="1" max="50" value="1"></label>
@@ -147,21 +147,39 @@ registerProcessor('onset',Onset);
 const $=id=>document.getElementById(id);
 const GOOD=0.05,OK=0.1,LEAD=2.5;
 let node,ctx,run=null,bursts=[],combo=0,freeText='ドン ドン ドコ ドン\nドコ ドコ ドン スコ';
-const SONGS={narado:`ドスコ ドスコ ドスこ ドスこ
-ドスこ ドスこ ドスこ どスコ
-ドスこ ドスこ ドスこ どスこ
-どスこ どスコ ドスこ どスこ
-ドスこ ドスこ ドスこ どスこ
-どスこ どスコ ドスこ どスこ
-どスこ どスこ ドスこ どスコ
-どスコ ドスこ どスコ ドスコ
-ドスこ どスこ ドスこ どスコ
-どスこ ドスこ どスコ どスこ
-ドスこ どスこ ドン ドン
-ドン ドン ドン ドン
-ドン ドン ドスこ どスコ
-どスコ ドスこ どスコ ドスコ
-ドン`,
+const SONGS={zenhan:`両 両 両 両 両 両 ス 両
+両 両 両 両 両 両 ス 両
+どこど こん ス ス どこど こん ス ス
+どこど こん どこど こん どこど こん どこど こん
+ドこど こどこ どこど こん ドこど こどこ どこど こん
+ドこど こどこ ドこど こどこ ドこど こどこ ドこど こどこ
+ドスど こどこ ドスど こどこ どこど こどこ ドスこ どん
+両 両 両 両 両 両 ス 両
+両 両 両 両 両 両 ス 両`,
+narado:`両 両 両 両 両 両 ス 両
+両 両 両 両 両 両 ス 両
+どこど こん ス ス どこど こん ス ス
+どこど こん どこど こん どこど こん どこど こん
+ドこど こどこ どこど こん ドこど こどこ どこど こん
+ドこど こどこ ドこど こどこ ドこど こどこ ドこど こどこ
+ドスど こどこ ドスど こどこ どこど こどこ ドスこ どん
+両 両 両 両 両 両 ス 両
+両 両 両 両 両 両 ス 両
+
+どスこ どスこ どスこ どスこ どスこ どスこ どスこ どスこ
+ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ
+ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ どスこ どスこ
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
+ドン ドン ドン ドン ドン ドン ドン ドン
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドン`,
+kohan:`どスこ どスこ どスこ どスこ どスこ どスこ どスこ どスこ
+ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ
+ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ どスこ どスこ
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
+ドン ドン ドン ドン ドン ドン ドン ドン
+ドスこ どスコ どスこ ドスこ どスコ どスこ ドン`,
 rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ ドン ドン
 
 ドコッ ドコッ ドコッ ドコッ カカッ カカッ ドン ドン
@@ -190,7 +208,7 @@ rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ
 
 ドン ドン ドン ドン
 ドド カカ ドン ドン ドコ ドン ドコ ドン ドコ ドコ ドン ドン`};
-const SONG_BPM={rinzo:80,narado:133};
+const SONG_BPM={rinzo:80,narado:123,zenhan:123,kohan:123};
 // ひらがなで書いた打ちは「弱」
 const isSoft=label=>'どこからつくろ'.includes(label);
 function showSong(){$('score').value=SONGS[$('song').value]??freeText;}
@@ -207,7 +225,7 @@ function send(){
 function parse(text){
   const notes=[];let beats=0;
   for(const word of text.split(/[\s、,|｜]+/)){
-    const slots=[...word].filter(c=>'どドこコかカらラつツくクろロすスうウ'.includes(c));
+    const slots=[...word].filter(c=>'どドこコかカらラつツくクろロ両すスうウ'.includes(c));
     if(!slots.length)continue;
     // 末尾の「ッ」は、打ちを拍の前半（表）に詰めて後半を休む
     if(/[ッっｯ]$/.test(word))slots.push(...Array(slots.length).fill('ス'));
@@ -444,8 +462,8 @@ function draw(){
       const x=hx+(n.t-now)*pps;
       if(x<dw||x>w+R||n.res)continue;
       const r=R*(isSoft(n.label)?0.65:1.15);
-      circle(x,y,r+3,'#3a1c0c');circle(x,y,r,'#fff');circle(x,y,r-(isSoft(n.label)?3:4),isRim(n.label)?'#35a9d6':'#f0462d');
-      text(n.label,x,y+1,r,'#fff');
+      circle(x,y,r+3,'#3a1c0c');circle(x,y,r,'#fff');circle(x,y,r-(isSoft(n.label)?3:4),n.label==='両'?'#8e3fbf':isRim(n.label)?'#35a9d6':'#f0462d');
+      text(n.label.replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)),x,y+1,r,'#fff');
     }
   }
   // 曲の進み具合を舟の航路で表示
