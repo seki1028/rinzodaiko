@@ -76,13 +76,15 @@ button,label,select{touch-action:manipulation}
 #fix{margin-top:8px}
 details{margin-top:10px}
 @media (max-height:500px){#pick label{margin:2px 8px}#play{font-size:1.1rem;padding:8px 20px}}
+.speed b{display:inline-block;min-width:3ch;text-align:right;font-size:1.3em}
+.speed input{width:min(320px,70vw);height:36px;vertical-align:middle;touch-action:none;background:transparent;border:0;padding:0;box-shadow:none;accent-color:#e8a23c}
 </style>
 </head>
 <body>
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
 <div id="pick">
 <label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="zenhan">筑波嶺囃子（ショート前半）</option><option value="kohan">筑波嶺囃子（ショート後半）</option><option value="free">自由入力</option></select></label>
-<label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
+<label class="speed">速さ(BPM) <b id="bv">100</b> <input id="bpm" type="range" min="40" max="200" step="1" value="100"></label>
 </div>
 <button id="play">はじめる</button>
 <div><button id="micoff" hidden>● マイク使用中（切る）</button></div>
@@ -191,9 +193,10 @@ rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ
 
 ドン ドン ドン ドン
 ドド カカ ドン ドン ドコ ドン ドコ ドン ドコ ドコ ドン ドン`};
-const SONG_BPM={rinzo:80,zenhan:120,kohan:130};
+const SONG_BPM={rinzo:100,zenhan:120,kohan:130};
 // ひらがなで書いた打ちは「弱」
 const isSoft=label=>'どこからつくろ'.includes(label);
+function showBpm(){$('bv').textContent=$('bpm').value;}
 function showSong(){$('score').value=SONGS[$('song').value]??freeText;}
 
 function save(){try{localStorage.taiko=JSON.stringify(Object.fromEntries(['song','bpm','rep','th','gap','off'].map(i=>[i,$(i).value]).concat([['sound',$('sound').checked],['se',$('se').value],['free',freeText]])));}catch(e){}}
@@ -476,9 +479,10 @@ function draw(){
 }
 load();
 if(!$('song').value)$('song').value='zenhan';
-try{if(localStorage.taikoVer!=='2'){$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;localStorage.taikoVer='2';}}catch(e){}
-showSong();send();draw();
-$('song').onchange=()=>{showSong();$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;save();};
+try{if(localStorage.taikoVer!=='3'){$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;localStorage.taikoVer='3';}}catch(e){}
+showSong();showBpm();send();draw();
+$('song').onchange=()=>{showSong();$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;showBpm();save();};
+$('bpm').oninput=showBpm;
 // 登録曲を書き換えたら自由入力に移す（登録曲はそのまま残る）
 $('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
 for(const i of ['th','gap','off'])$(i).oninput=()=>{send();save();};
