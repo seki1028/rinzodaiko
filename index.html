@@ -81,7 +81,7 @@ details{margin-top:10px}
 <body>
 <h2>林蔵太鼓 稽古場<small>― 間宮林蔵の生涯 ―</small></h2>
 <div id="pick">
-<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="narado">筑波嶺囃子（ショート）</option><option value="zenhan">筑波嶺囃子（ショート・前半）</option><option value="kohan">筑波嶺囃子（ショート・後半）</option><option value="free">自由入力</option></select></label>
+<label>曲 <select id="song"><option value="rinzo">林蔵太鼓一部</option><option value="zenhan">筑波嶺囃子（ショート前半）</option><option value="kohan">筑波嶺囃子（ショート後半）</option><option value="free">自由入力</option></select></label>
 <label>速さ(BPM) <input id="bpm" type="number" min="40" max="200" value="80"></label>
 </div>
 <button id="play">はじめる</button>
@@ -149,30 +149,13 @@ const GOOD=0.05,OK=0.1,LEAD=2.5;
 let node,ctx,run=null,bursts=[],combo=0,freeText='ドン ドン ドコ ドン\nドコ ドコ ドン スコ';
 const SONGS={zenhan:`両 両 両 両 両 両 ス 両
 両 両 両 両 両 両 ス 両
-どこど こん ス ス どこど こん ス ス
-どこど こん どこど こん どこど こん どこど こん
+ドコド コン ス ス ドコド コン ス ス
+ドコド コン ドコド コン ドコド コン ドコド コン
 ドこど こどこ どこど こん ドこど こどこ どこど こん
 ドこど こどこ ドこど こどこ ドこど こどこ ドこど こどこ
 ドスど こどこ ドスど こどこ どこど こどこ ドスこ どん
 両 両 両 両 両 両 ス 両
 両 両 両 両 両 両 ス 両`,
-narado:`両 両 両 両 両 両 ス 両
-両 両 両 両 両 両 ス 両
-どこど こん ス ス どこど こん ス ス
-どこど こん どこど こん どこど こん どこど こん
-ドこど こどこ どこど こん ドこど こどこ どこど こん
-ドこど こどこ ドこど こどこ ドこど こどこ ドこど こどこ
-ドスど こどこ ドスど こどこ どこど こどこ ドスこ どん
-両 両 両 両 両 両 ス 両
-両 両 両 両 両 両 ス 両
-
-どスこ どスこ どスこ どスこ どスこ どスこ どスこ どスこ
-ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ
-ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ どスこ どスこ
-ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
-ドスこ どスコ どスこ ドスこ どスコ どスこ ドスこ どスこ
-ドン ドン ドン ドン ドン ドン ドン ドン
-ドスこ どスコ どスこ ドスこ どスコ どスこ ドン`,
 kohan:`どスこ どスこ どスこ どスこ どスこ どスこ どスこ どスこ
 ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ
 ドスこ ドスこ ドスこ どスこ どスこ どスコ ドスこ どスこ どスこ どスこ
@@ -208,7 +191,7 @@ rinzo:`ドド カカ ドン ドン　ドド カカ ドン ドン　ドド カカ
 
 ドン ドン ドン ドン
 ドド カカ ドン ドン ドコ ドン ドコ ドン ドコ ドコ ドン ドン`};
-const SONG_BPM={rinzo:80,narado:123,zenhan:123,kohan:123};
+const SONG_BPM={rinzo:80,zenhan:120,kohan:130};
 // ひらがなで書いた打ちは「弱」
 const isSoft=label=>'どこからつくろ'.includes(label);
 function showSong(){$('score').value=SONGS[$('song').value]??freeText;}
@@ -491,7 +474,10 @@ function draw(){
   if(run&&ctx.currentTime>run.end)finish(true);
   requestAnimationFrame(draw);
 }
-load();showSong();send();draw();
+load();
+if(!$('song').value)$('song').value='zenhan';
+try{if(localStorage.taikoVer!=='2'){$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;localStorage.taikoVer='2';}}catch(e){}
+showSong();send();draw();
 $('song').onchange=()=>{showSong();$('bpm').value=SONG_BPM[$('song').value]??$('bpm').value;save();};
 // 登録曲を書き換えたら自由入力に移す（登録曲はそのまま残る）
 $('score').oninput=()=>{$('song').value='free';freeText=$('score').value;save();};
